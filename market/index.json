@@ -46,8 +46,8 @@
         "zh": "知识库目录"
       },
       "description": {
-        "en": "Obsidian vault table of contents as a conversation view: folder tree, tags, word counts, heading outlines, one-click @path copying and vault switching.",
-        "zh": "把 Obsidian 仓库渲染成对话视图里的实时目录：文件夹树、标签、字数、标题大纲、一键复制 @ 路径，并可切换仓库。"
+        "en": "Obsidian vault table of contents as a conversation view and a right sidebar tab: folder tree, tags, word counts, heading outlines, one-click @path copying and vault switching.",
+        "zh": "把 Obsidian 仓库渲染成对话视图与右侧栏标签页里的实时目录：文件夹树、标签、字数、标题大纲、一键复制 @ 路径，并可切换仓库。"
       },
       "icon": "icons/obsidian-catalog.svg",
       "author": "scy88866-beep",
@@ -62,7 +62,8 @@
           "markdown",
           "table-of-contents",
           "knowledge-base",
-          "vault"
+          "vault",
+          "sidebar"
         ],
         "labels": [
           "open-source",
@@ -71,8 +72,8 @@
       },
       "versions": [
         {
-          "version": "1.0.1",
-          "publishTimestamp": 1793883996,
+          "version": "1.0.2",
+          "publishTimestamp": 1796004509,
           "source": {
             "type": "npm",
             "registry": "https://registry.npmjs.org"
