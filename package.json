@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-obsidian-catalog",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": false,
   "type": "module",
-  "description": "Obsidian vault table of contents as a Harness conversation view: folders, tags, word counts, headings, @-path copying and vault switching.",
+  "description": "Obsidian vault table of contents as a Harness conversation view and right sidebar tab: folders, tags, word counts, headings, @-path copying and vault switching.",
   "keywords": [
     "dsh-plugin",
     "dsh",
@@ -38,11 +38,15 @@
     "LICENSE"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }
