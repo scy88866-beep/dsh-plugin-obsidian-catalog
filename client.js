@@ -38,6 +38,8 @@ window.__ModuleLoader__.load({
         noteUnit: '篇',
         saving: '正在保存…',
         cancel: '取消',
+        tabDesc: 'Obsidian 知识库目录：文件夹、标签与小标题，一键复制 @ 路径',
+        openSidebar: '在右侧栏打开',
       },
       en: {
         title: 'Obsidian Catalog',
@@ -65,6 +67,8 @@ window.__ModuleLoader__.load({
         noteUnit: 'notes',
         saving: 'Saving…',
         cancel: 'Cancel',
+        tabDesc: 'Obsidian vault catalog: folders, tags and headings, with one-click @ paths',
+        openSidebar: 'Open in right sidebar',
       },
     }
 
@@ -117,6 +121,35 @@ window.__ModuleLoader__.load({
       at: h('path', {
         d: 'M16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8',
       }),
+      sidebar: h('path', { d: 'M3 5h18v14H3zM15 5v14' }),
+    }
+
+    function useNarrow(breakpoint) {
+      const ref = useRef(null)
+      const [narrow, setNarrow] = useState(false)
+      useEffect(() => {
+        const node = ref.current
+        if (!node || typeof ResizeObserver === 'undefined') return undefined
+        const observer = new ResizeObserver((entries) => {
+          const box = entries[0] && entries[0].contentRect
+          const width = box ? box.width : node.clientWidth
+          setNarrow(width < (breakpoint || 460))
+        })
+        observer.observe(node)
+        return () => observer.disconnect()
+      }, [breakpoint])
+      return [ref, narrow]
+    }
+
+    let sidebarService = null
+
+    function openInSidebar() {
+      if (!sidebarService || typeof sidebarService.openTab !== 'function') return
+      try {
+        sidebarService.openTab({ type: 'obsidian-catalog' })
+      } catch (error) {
+        console.error('obsidian-catalog: could not open the sidebar tab', error)
+      }
     }
 
     function Icon({ name, size = 14, color = '#7b8794' }) {
@@ -419,7 +452,9 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function CatalogView() {
+    function CatalogView(props) {
+      const inSidebar = Boolean(props && props.inSidebar)
+      const [boxRef, narrow] = useNarrow(460)
       const t = React.useRef(null)
       if (!t.current) t.current = makeCopy(pluginCtx)
       const dict = t.current()
@@ -509,6 +544,7 @@ window.__ModuleLoader__.load({
       }
 
       return h('div', {
+        ref: boxRef,
         style: {
           position: 'relative', height: '100%', width: '100%', display: 'flex', flexDirection: 'column',
           background: '#ffffff', color: '#1f2733', overflow: 'hidden',
@@ -516,33 +552,46 @@ window.__ModuleLoader__.load({
       },
         h('div', {
           style: {
-            flex: '0 0 auto', padding: '14px 16px 10px', borderBottom: '1px solid #e6ebf0',
+            flex: '0 0 auto', padding: narrow ? '10px 12px 8px' : '14px 16px 10px', borderBottom: '1px solid #e6ebf0',
             background: '#ffffff',
           },
         },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
             h(Icon, { name: 'doc', size: 16, color: '#2f6fd0' }),
-            h('div', { style: { fontSize: 14, fontWeight: 600 } }, dict.title),
+            h('div', {
+              style: {
+                fontSize: narrow ? 13 : 14, fontWeight: 600, whiteSpace: 'nowrap',
+                overflow: 'hidden', textOverflow: 'ellipsis',
+              },
+            }, dict.title),
             h('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 } },
               h('button', {
                 type: 'button',
                 title: state.vault || '',
                 onClick: () => setPicker(true),
                 style: smallButton,
-              }, h(Icon, { name: 'folder', size: 12 }), dict.chooseVault),
+              }, h(Icon, { name: 'folder', size: 12 }), narrow ? null : dict.chooseVault),
               h('button', {
                 type: 'button',
                 title: dict.refresh,
                 onClick: load,
                 style: smallButton,
-              }, h(Icon, { name: 'refresh', size: 12 }), dict.refresh),
+              }, h(Icon, { name: 'refresh', size: 12 }), narrow ? null : dict.refresh),
+              !inSidebar && sidebarService
+                ? h('button', {
+                  type: 'button',
+                  title: dict.openSidebar,
+                  onClick: openInSidebar,
+                  style: smallButton,
+                }, h(Icon, { name: 'sidebar', size: 12 }), narrow ? null : dict.openSidebar)
+                : null,
             ),
           ),
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 } },
             h('span', {
               style: {
                 fontSize: 11, color: '#8a95a1', overflow: 'hidden', textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap', maxWidth: 260,
+                whiteSpace: 'nowrap', maxWidth: narrow ? 140 : 260,
               },
               title: state.vault || '',
             }, stats),
@@ -639,7 +688,33 @@ window.__ModuleLoader__.load({
           id: 'obsidian-catalog',
           order: 40,
           label: () => makeCopy(ctx)().title,
-        }, CatalogView))
+        }, () => h(CatalogView, {})))
+
+        // Right-hand sidebar entry: one registration in dsh-better-sidebar both
+        // adds the entry to the sidebar's + menu and registers the tab type the
+        // host opens from its guide page. Without that plugin the conversation
+        // view above stays the only entry point.
+        const copyOf = makeCopy(ctx)
+
+        if (typeof ctx.inject === 'function') {
+          ctx.inject(['betterSidebar'], (scope) => {
+            const service = scope.betterSidebar
+            if (!service || typeof service.registerTab !== 'function') return
+            sidebarService = service
+            scope.effect(() => service.registerTab({
+              id: 'obsidian-catalog',
+              title: () => copyOf().title,
+              description: () => copyOf().tabDesc,
+              icon: (size) => h(Icon, { name: 'doc', size: size || 14, color: '#2f6fd0' }),
+              order: 45,
+              single: true,
+              component: () => h(CatalogView, { inSidebar: true }),
+            }), 'obsidian-catalog: right sidebar tab')
+            scope.effect(() => () => {
+              if (sidebarService === service) sidebarService = null
+            })
+          })
+        }
       },
     }
   },
